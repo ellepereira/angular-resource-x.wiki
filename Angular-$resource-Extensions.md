@@ -104,7 +104,7 @@ var Department = _resource('departments/:id/', {'id':'@department_id'})
     this._employees.push(person);
     return this.$save();
   })
-  // gets all departments whose income is above 9001
+  // gets all departments whose income is above 9001 (are profitable ;) )
   .static('getProfitable', function(){
     return this.query({'income':9001});
   })
@@ -122,112 +122,4 @@ var Department = _resource('departments/:id/', {'id':'@department_id'})
       });
     }
   })
-```
-
-
-## Usage
-To simply create a standard $resource just call ResourceGenerator with only the first 2 parameters:
-```javascript
-//creates a Cars resource and binds the "id" query field to the object's id
-var Cars = ResourceGenerator('cars/:id/', {'id':'@id'});
-```
-As you can expect, a $resource is returned pointing to the cars endpoint and matches the id url query field with the object's id.
-
-Children endpoints are automatically added to the instance of the parent's resource. Like so:
-```javascript
-var Cars = ResourceGenerator('cars/:id/', {'id':'@id'}, [
-  {
-    'name': 'owners',
-    'url': 'owners/:id/',
-    'params': {'id':'@id'},
-    'link': {'car_id', 'id'}
-  }
-]);
-
-//now when we get an instance of Car we also get some helper variables:
-var prius = Cars.get({'id':1});
-var priusOwners;
-
-//we wait for the car to be fetched
-prius.$promise.then(function(){
-  //$owners automatically get added to prius with their "car_id" query param set to the prius' id.
-  priusOwners = prius.$owners.query();
-});
-```
-
-### Methods
-Methods allow the manipulation of resource instantiated with your resource-generator. Example:
-```javascript
-var Cars = ResourceGenerator('cars/:id/', {'id':'@id'}).method('paint', function(color){
-  this.color = color;
-  return this.$save();
-}
-
-//then anywhere you want to use the Cars
-var prius = new Cars();
-prius.paint('blue');
-```
-
-### Statics
-Statics (static methods) however, work in the non-instantiated ResourceGenerator, like so:
-```javascript
-var Cars = ResourceGenerator('cars/:id/', {'id':'@id'}).static('getAllRedCars', function(){
-  return this.query({color:'red'});
-}
-
-//now to get that list of red cars you call
-var redCars = Cars.getAllRedCars();
-```
-
-### Extends
-Extends are simply _both_ a method and a static - as in they work on both instantiated and non-instantiated versions of your resource object.
-```javascript
-var Cars = ResourceGenerator('cars/:id/', {'id':'@id'}).extend('toggleIgnition', function(car){
-  var useCar = (this.id) ? this : car;
-  //toggle between on/off
-  useCar.on = !useCar.on;
-  
-  return useCar.$save();
-}
-
-//now we can use that method with an instantiated Car
-var prius = new Cars({'name':'prius'});
-//turn car on
-prius.toggleIgnition();
-//and turn it back off, using the non-instantiated Cars
-Cars.toggleIgnition(prius);
-```
-
-### Other Helper Stuff
-
-#### Function Params
-You can use a function in place of default params that returns the params. This function is $injected but only when called, so it's safe to set up during the config phase of your app. Like so:
-```javascript
-//modifying the default params in this case, but this works for any time you pass in a parameters list
-//In this example, I want to attach a user's login role to all calls made from my resources.
-ResourceGeneratorProvider.defaults.params = function(RolesService){
-  if(RolesService.myRole){
-    return {'user_role': RolesService.myRole};
-  }
-}
-```
-
-#### GetWithChildren()
-GetWithChildren() is a default method for all ResourceGenerators. It will parallel load all of the resource's childrens and save their result to the resource. Like so:
-```javascript
-var Cars = ResourceGenerator('cars/:id/', {'id':'@id'}, [
-  {
-    'name': 'owners',
-    'url': 'owners/:id/',
-    'params': {'id':'@id'},
-    'link': {'car_id', 'id'}
-  }
-]);
-
-var prius = Cars.getWithChildren({'id':5});
-var priusOwners;
-
-prius.$promise.then(function(){
-  priusOwners = prius._owners;
-});
 ```
