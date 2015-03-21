@@ -13,19 +13,25 @@ While $resource is amazing in itself, we wanted to centralized resource/data man
 
 ## Usage
 ```javascript
+//In this example, we have a Department resource which has employees as a subresource.
 var Department = _resource('departments/:id/', {'id':'@department_id'})
-    .method('hire', function(person){ 
-      this._employees.push(person);
-      return this.$save();
-    })
-    .static('getManagers', function(){
-      return this.get({'jobTitle':'manager'});
-    })
-    .child('employees', _resource('people/:id/', {id:'@id', department:'^department_id'})
-        .method('sayHello', function() {
-          console.log(this.name + ' says Hello!');
-        }
-    });
+    //nested resource
+    .child('employees', _resource('people/:id/', {id:'@id', department:'^department_id'});
+    //instance methods
+    .method('hire', hireMethod)
+    //static methods
+    .static('getManagers', getManagersMethod);
+
+/////////////////////////////////////////////////
+
+function hireMethod(person){ 
+  this._employees.push(person);
+  return this.$save();
+}
+
+function getManagersMethod(){
+  return this.get({'jobTitle':'manager'});
+}
 ```
 Now that you've declared Departments and Employees, you can use them like so:
 
@@ -38,7 +44,8 @@ Sales.$promise.then(example);
 function function example(){
   //by default we prefix children results with a '_' but it's configurable/removable
   Sales._people.hire(new Person({'name': 'Joey', 'jobTitle':'manager'}));
-  Sales._people[0].sayHello(); //will output 'Joey says Hello!'
+  //will output 'Joey says Hello!'
+  console.log(Sales._people[0].name + ' says Hello!'); 
 }
 ```
 
