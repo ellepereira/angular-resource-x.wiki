@@ -13,23 +13,20 @@ While $resource is amazing in itself, we wanted to centralized resource/data man
 
 ## Usage
 ```javascript
-//will explain the '^' later on, but the arguments are otherwise almost exactly the same as $resource
-var Workers = _resource('people/:id/', {id:'@id', department:'^department_id'})
-    .method('sayHello', function(){
-      console.log(this.name + ' says Hello!');
-    });
-
 var Department = _resource('departments/:id/', {'id':'@department_id'})
-    .child('employees', Workers) //create 'employees' nested resource using Workers
-    .method('hire', function(person){ //create a method for hiring workers onto a department
-      this._employees.push(person); //by default, children get prefixed with _
+    .method('hire', function(person){ 
+      this._employees.push(person);
       return this.$save();
     })
-    .static('getManagers', function(){   //static methods only work on non-instanced Department _resource
+    .static('getManagers', function(){
       return this.get({'jobTitle':'manager'});
-    });
+    })
+    .child('employees', _resource('people/:id/', {id:'@id', department:'^department_id'})
+        .method('sayHello', function() {
+          console.log(this.name + ' says Hello!');
+        });
 ```
-Now that you've declared Departments and Workers (nested as employees), you can use them like so:
+Now that you've declared Departments and Employees, you can use them like so:
 
 ```javascript
 //by default, getWithChildren will get all children
