@@ -1,6 +1,7 @@
 # $resource extension (_resource)
 
-## About
+## Get All You Need out of ng-resource!
+
 The resource extensions (`_resource`) service wraps angular's `$resource` service to provide the following utilities:
 
 * **Nested Resources**: Allows a developer to nest $resources, providing an easy method to manage and manipulate children endpoints. Child endpoints automatically connect to their parent and the developer doesn't have to track which resource a child may be under.
@@ -13,7 +14,7 @@ While $resource is amazing in itself, we wanted to centralized resource/data man
 
 ## Usage
 ```javascript
-//In this example, we have a Department resource which has employees as a subresource.
+//In this example, we have a Department resource which has employees as a sub-resource.
 var Department = _resource('departments/:id/', {'id':'@department_id'})
     //nested resource
     .child('employees', _resource('people/:id/', {id:'@id', department:'^department_id'});
