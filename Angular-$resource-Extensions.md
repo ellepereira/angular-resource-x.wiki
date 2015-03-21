@@ -1,6 +1,6 @@
-# _resource (ng-resource-extend)
+# `_resource` (ng-resource-x)
 
-## Get All You Need out of ng-resource!
+## Get All You Need out of $resource!
 
 The resource extension (`_resource`) service wraps angular's `$resource` service to provide the following utilities:
 * **Nested Resources**: resources _always_ have relationships, $resource should be aware of them!
@@ -41,7 +41,7 @@ var Sales = Department.getWithChildren({'name':'Sales'});
 //the above sends out 2 requests: GET /departments?name=Sales and GET /people?department_id=1
 Sales.$promise.then(example);
 
-function function example(){
+function example(){
   //by default we prefix children results with a '_' but it's configurable/removable
   Sales._people.hire(new Person({'name': 'Joey', 'jobTitle':'manager'}));
   //will output 'Joey says Hello!'
@@ -49,13 +49,13 @@ function function example(){
 }
 ```
 
-You don't have to use .getWithChildren at all, all children are just added as an array to the _resource as well:
+You don't have to use .getWithChildren at all, all children are just added as an array to the `_resource` as well:
 ```javascript
 //Say we want to get all the female workers who work in accounting
 var Accounting = Department.get({'name':'Accounting'});
 var Accounting.$promise.then(example);
 
-function function example(){
+function example(){
   var Accountants = Accounting.$children['employees'];
   var FemaleAccountants = Accountants.query({'sex': 'female'});
   //the above request will look like: GET /people?department_id=2&sex=female
@@ -63,8 +63,8 @@ function function example(){
 }
 ```
 
-### Creating a _resource
-`_resource` takes the same arguments to create a resource as `$resource`. Any resource you can create with $resource can be created with _resource.
+### Creating a `_resource`
+`_resource` takes the same arguments to create a resource as `$resource`. Any resource you can create with $resource can be created with `_resource`.
 
 #### Nesting Resources
 The `^` as the first character in a param map stands in place of a `@` letting `_resource` know to look for this parameter on its `$parent` property. You can go all sorts of crazy with '^' as they DO work through multiple levels (`^^^id` would get the ID of an object 3 levels above this one). Alternatively you can simply use the $parent variable like you would in a plain $resource call:
@@ -95,9 +95,9 @@ console.log(IT._computers); //outputs the computers belonging to this department
 ```
 
 #### Adding Methods
-There are 3 different kinds of methods you can attach to a _resource:
-* method - Methods only attach to instantiated _resources (so the _resource once you get it back from the database or create using new).
-* static - Statics (short for static methods) only attach to the _resource and not its instances (so Department, but not IT).
+There are 3 different kinds of methods you can attach to a `_resource`:
+* method - Methods only attach to an instantiated `_resource` (so the `_resource` once you get it back from the database or create using new).
+* static - Statics (short for static methods) only attach to the `_resource` and not its instances (so Department, but not IT).
 * extend - is really just both a method and a static. The developer will need to be aware of the context on their own.
 
 There's many ways to add methods, as shown:
