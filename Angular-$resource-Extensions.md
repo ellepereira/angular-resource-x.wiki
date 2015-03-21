@@ -24,7 +24,8 @@ var Department = _resource('departments/:id/', {'id':'@department_id'})
     .child('employees', _resource('people/:id/', {id:'@id', department:'^department_id'})
         .method('sayHello', function() {
           console.log(this.name + ' says Hello!');
-        });
+        }
+    });
 ```
 Now that you've declared Departments and Employees, you can use them like so:
 
