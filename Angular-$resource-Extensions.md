@@ -1,8 +1,8 @@
-# _resource
+# _resource (ng-resource-extend)
 
 ## Get All You Need out of ng-resource!
 
-The resource extensions (`_resource`) service wraps angular's `$resource` service to provide the following utilities:
+The resource extension (`_resource`) service wraps angular's `$resource` service to provide the following utilities:
 * **Nested Resources**: resources _always_ have relationships, $resource should be aware of them!
 * **Methods**: No more creating a separate service to manage your $resource's business logic and validation!
 * **One Get to Get Them All**: Don't pollute your ui-router resolve with 4 different calls to build one object, get all the relationships at once!
@@ -18,9 +18,10 @@ var Department = _resource('departments/:id/', {'id':'@department_id'})
     //static methods
     .static('getManagers', getManagersMethod);
 
-/////////////////////////////////////////////////
-//methods allow you to be more declarative to users of your service. They don't need to know details of
-//the data model, they can just descriptive methods like: hire(person).
+/////////
+// methods allow you to be more declarative to users of your service. They don't 
+// need to know details of the data model, they can just descriptive methods 
+// like: hire(person).
 function hireMethod(person, job){ 
   this._employees.push(person);
   person.department = this.department_id;
