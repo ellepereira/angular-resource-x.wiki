@@ -1,16 +1,11 @@
-# $resource extension (_resource)
+# _resource
 
 ## Get All You Need out of ng-resource!
 
 The resource extensions (`_resource`) service wraps angular's `$resource` service to provide the following utilities:
-
-* **Nested Resources**: Allows a developer to nest $resources, providing an easy method to manage and manipulate children endpoints. Child endpoints automatically connect to their parent and the developer doesn't have to track which resource a child may be under.
-
-* **Methods**: Developers can create methods for $resources that allow for validation, data manipulation, etc, to be built into the `$resource` declaration rather than elsewhere. Methods can be made available on instantiated $resources or statically. 
-
-* **Get With Children**: After creating a `_resource` and declaring its possible children, a developer may query any variety of ways to get the main object and a combination (or all) of its children at once. It works like `$resource` so you may use the `$resource` in the view without having to wait for the promise to return.
-
-While $resource is amazing in itself, we wanted to centralized resource/data management. Typically if you wanted more functionality out of your resources, you'd have to create a service that instantiated a resource and then managed the resource with methods on that service. This extension creates one stop call for both your $resource and its management.
+* **Nested Resources**: resources _always_ have relationships, $resource should be aware of them!
+* **Methods**: No more creating a separate service to manage your $resource's business logic and validation!
+* **One Get to Get Them All**: Don't pollute your ui-router resolve with 4 different calls to build one object, get all the relationships at once!
 
 ## Usage
 ```javascript
@@ -24,10 +19,13 @@ var Department = _resource('departments/:id/', {'id':'@department_id'})
     .static('getManagers', getManagersMethod);
 
 /////////////////////////////////////////////////
-
-function hireMethod(person){ 
+//methods allow you to be more declarative to users of your service. They don't need to know details of
+//the data model, they can just descriptive methods like: hire(person).
+function hireMethod(person, job){ 
   this._employees.push(person);
-  return this.$save();
+  person.department = this.department_id;
+  person.jobTitle = job;
+  return person.$save();
 }
 
 function getManagersMethod(){
