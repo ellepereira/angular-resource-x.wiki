@@ -1,43 +1,40 @@
-# Angular $resource Extension (_resource)
+# $resource extension (_resource)
 
 ## About
 The resource extensions (`_resource`) service wraps angular's `$resource` service to provide the following utilities:
 
 * **Nested Resources**: Allows a developer to nest $resources, providing an easy method to manage and manipulate children endpoints. Child endpoints automatically connect to their parent and the developer doesn't have to track which resource a child may be under.
 
-* **Methods**: Developers can create methods for $resources that allow for validation, data manipulation, etc, to be built into the $resource declaration rather than elsewhere. Methods can be made available on instantiated $resources or statically. 
+* **Methods**: Developers can create methods for $resources that allow for validation, data manipulation, etc, to be built into the `$resource` declaration rather than elsewhere. Methods can be made available on instantiated $resources or statically. 
 
-* **Get With Children**: After creating a _resource and declaring its possible children, a developer may query any variety of ways to get the main object and a combination (or all) of its children at once. It works like $resource so you may use the $resource in the view without having to wait for the promise to return.
+* **Get With Children**: After creating a `_resource` and declaring its possible children, a developer may query any variety of ways to get the main object and a combination (or all) of its children at once. It works like `$resource` so you may use the `$resource` in the view without having to wait for the promise to return.
 
-While $resource is amazing in itself, we wanted to provide a more declarative approach to $resource management. Typically if you wanted more functions out of your resources, you'd have to create a service that instantiated a resource and then managed the resource with methods on that service. This extension creates one stop call for both your $resource and its management.
+While $resource is amazing in itself, we wanted to centralized resource/data management. Typically if you wanted more functionality out of your resources, you'd have to create a service that instantiated a resource and then managed the resource with methods on that service. This extension creates one stop call for both your $resource and its management.
 
-Here's how your usage may look like:
-
+## Usage
 ```javascript
 //will explain the '^' later on, but the arguments are otherwise almost exactly the same as $resource
-var People = _resource('people/:id/', {id:'@id', department:'^department_id'})
+var Workers = _resource('people/:id/', {id:'@id', department:'^department_id'})
     .method('sayHello', function(){
       console.log(this.name + ' says Hello!');
     });
 
 var Department = _resource('departments/:id/', {'id':'@department_id'})
-    .child('employees', People) //create 'employees' nested resource using People
-    .method('hire', function(person){ //create a method for hiring people onto a department
-      this.people.push(person);
+    .child('employees', Workers) //create 'employees' nested resource using Workers
+    .method('hire', function(person){ //create a method for hiring workers onto a department
+      this._employees.push(person); //by default, children get prefixed with _
       return this.$save();
     })
     .static('getManagers', function(){   //static methods only work on non-instanced Department _resource
       return this.get({'jobTitle':'manager'});
     });
 ```
-Now that you've declared departments and people, you can use them like so:
+Now that you've declared Departments and Workers (nested as employees), you can use them like so:
 
 ```javascript
-//by default, getWithChildren will get all the children
+//by default, getWithChildren will get all children
 var Sales = Department.getWithChildren({'name':'Sales'}); 
-//the above request will look like: GET /departments?name=Sales
-//a subsequent request will go out: GET /people?deparment_id=1
-//and then the promise will resolve :)
+//the above sends out 2 requests: GET /departments?name=Sales and GET /people?department_id=1
 Sales.$promise.then(example);
 
 function function example(){
@@ -46,37 +43,54 @@ function function example(){
   Sales._people[0].sayHello(); //will output 'Joey says Hello!'
 }
 ```
+
 You don't have to use .getWithChildren at all, all children are just added as an array to the _resource as well:
 ```javascript
-//Say we want to get all the women who work in accounting
+//Say we want to get all the female workers who work in accounting
 var Accounting = Department.get({'name':'Accounting'});
 var Accounting.$promise.then(example);
 
 function function example(){
-  var Accountants = Accounting.$children['People'];
-  //since the people $resource is nested, no need to specify department on the query :)
+  var Accountants = Accounting.$children['employees'];
   var FemaleAccountants = Accountants.query({'sex': 'female'});
   //the above request will look like: GET /people?department_id=2&sex=female
+  //the department_id is inferred from the parent
 }
 ```
 
-### Configuration
-The ResourceGenerator provider takes in 4 arguments:
-- `url`: the URL to get this resource from.
-- `paramDefaults`: the hash of parameter defaults for this resource, exactly like $resource. Will also take a function that returns an object.
-- `children`: child endpoints. Configured like so:
+### Creating a _resource
+`_resource` takes the same arguments to create a resource as `$resource`. Any resource you can create with $resource can be created with _resource.
+
+#### Nesting Resources
+The `^` as the first character in a param map stands in place of a `@` letting `_resource` know to look for this parameter on its `$parent` property. You can go all sorts of crazy with '^' as they DO work through multiple levels (`^^^id` would get the ID of an object 3 levels above this one). Alternatively you can simply use the $parent variable like you would in a plain $resource call:
 ```javascript
-  {
-    //A name for your child endpoint.
-    'name': 'owners', 
-    //URL for this endpoint.
-    'url': 'carowners/{id}', 
-    //Exactly like the parent, will take an object or a function that returns an object.
-    'params': {'id':'@id'}, 
-    //Object that has as a key a query field on this child and as a value a variable name to fetch from its parent.
-    'link': {'car_id', 'id'} 
-  }
+var People = _resource('people/:id/', {id:'@id', department:'@$parent.department_id'})
 ```
+Either way, the People resource will look for a parent containing the department_id value and pass it on to all its calls. This way when its created through a parent department, all subsequent calls to People will attempt to filter by department_id.
+
+#### Using Nested Resources
+You can then nest the declared resource using the `child(name, function)` method. The method can also take in all children at once if you pass in an object, like so:
+```javascript
+//declare both employees and computers nested _resources
+var Department = _resource('departments/:id/', {'id':'@department_id'})
+    .child({
+      'employees': _resource('people/:id/', {'id':'@id', 'department':'^department_id'}),
+      'computers': _resource('computers/:id/', {'id':'@comp_id', 'department':'^department_id'})
+    });
+```
+Once nested, resources can be accessed through the `$children` property on the parent or may automatically be loaded using the `getWithChildren(params, children)` method.
+```javascript
+//... skipping the promises part for these examples
+var IT = Department.get({'name':'IT'});
+var computers = IT.$children['computers'].query();
+console.log(computers); //outputs the computers belonging to this department
+//OR
+var IT = Department.getWithChildren({'name':'IT'}, ['computers']);
+console.log(IT._computers); //outputs the computers belonging to this department
+```
+
+#### Adding Methods
+
 
 ## Usage
 To simply create a standard $resource just call ResourceGenerator with only the first 2 parameters:
