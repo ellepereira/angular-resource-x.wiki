@@ -1,31 +1,46 @@
-# Angular ResourceGenerator
-AngularJS Resource Extension
+# Angular $resource Extension (_resource)
 
 ## About
-Resource Generator wraps a call to $resource and provides some extra functionality. The provider can be configured with a base API URL, default parameters, extenders, methods and statics.
+The resource extensions (`_resource`) service wraps angular's `$resource` service to provide the following utilities:
 
-While $resource is amazing in itself, we wanted to provide a more declarative approach to $resource management. Typically if you wanted more functions out of your resources, you'd have to create a service that instantiated a resource and then managed the resource with methods on that service. Resource Generator creates one stop call for both your $resource and its management.
+* **Nested Resources**: Allows a developer to nest $resources, providing an easy method to manage and manipulate children endpoints. Child endpoints automatically connect to their parent and the developer doesn't have to track which resource a child may be under.
 
-Here's how your resource definition might look like:
+* **Methods**: Developers can create methods for $resources that allow for validation, data manipulation, etc, to be built into the $resource declaration rather than elsewhere. Methods can be made available on instantiated $resources or statically. 
+
+* **Get With Children**: After creating a _resource and declaring its possible children, a developer may query any variety of ways to get the main object and a combination (or all) of its children at once. It works like $resource so you may use the $resource in the view without having to wait for the promise to return.
+
+While $resource is amazing in itself, we wanted to provide a more declarative approach to $resource management. Typically if you wanted more functions out of your resources, you'd have to create a service that instantiated a resource and then managed the resource with methods on that service. This extension creates one stop call for both your $resource and its management.
+
+Here's how your usage may look like:
+
 ```javascript
-var Cars = ResourceGenerator('cars/:id/', {'id':'@id'}, [
-  {
-    'name': 'owners',
-    'url': 'owners/:id/',
-    'params': {'id':'@id'},
-    'link': {'car_id', 'id'}
-  }
-])
-  .method('paint', function(color){
-    this.color = color;
-    return this.$save();
-  }
-  .method('turnOn', function(){
-    this.on = true;
-  });
-  
-var camaro = new Cars();
-camaro.paint('yellow');
+//will explain the '^' later on, but the arguments are otherwise almost exactly the same as $resource
+var People = _resource('people/:id/', {id:'@id', department:'^department_id'})
+    .method('sayHello', function(){
+      console.log(this.name + ' says Hello!');
+    });
+
+var Department = _resource('departments/:id/', {'id':'@department_id'})
+    .child('employees', People) //create 'employees' nested resource using People
+    .method('hire', function(person){ //create a method for hiring people onto a department
+      this.people.push(person);
+      return this.$save();
+    })
+    .static('getManagers', function(){   //static methods only work on non-instanced Department _resource
+      return this.get({'jobTitle':'manager'});
+    });
+
+//now to use our _resources:
+//by default, getWithChildren will get all the children
+var Sales = Department.getWithChildren({'name':'Sales'}); 
+Sales.$promise.then(example);
+
+function function example(){
+  //by default we prefix children results with a '_' but it's configurable/removable
+  Sales._people.hire(new Person({'name': 'Joey', 'jobTitle':'manager'}));
+  Sales._people[0].sayHello(); //will output 'Joey says Hello!'
+  Sales.
+}
 ```
 
 ### Configuration
