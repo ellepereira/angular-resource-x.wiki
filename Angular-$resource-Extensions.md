@@ -90,6 +90,39 @@ console.log(IT._computers); //outputs the computers belonging to this department
 ```
 
 #### Adding Methods
+There are 3 different kinds of methods you can attach to a _resource:
+* method - Methods only attach to instantiated _resources (so the _resource once you get it back from the database or create using new).
+* static - Statics (short for static methods) only attach to the _resource and not its instances (so Department, but not IT).
+* extend - is really just both a method and a static. The developer will need to be aware of the context on their own.
+
+There's many ways to add methods, as shown:
+```javascript
+//using func(name, method) syntax:
+var Department = _resource('departments/:id/', {'id':'@department_id'})
+  // hires a person to work at a department. "this" is the specific instance of a department
+  .method('hire', function(person){
+    this._employees.push(person);
+    return this.$save();
+  })
+  // gets all departments whose income is above 9001
+  .static('getProfitable', function(){
+    return this.query({'income':9001});
+  })
+  // if a department is passed in, gets the income of that department,
+  // otherwise gets income of all departments
+  .extend('getIncome', function(department){
+    if(department){
+      return department.income; //in the real world, wrap this in a $q.when...
+    }
+    else{
+      return this.query().$promise.then(function(allDepartments){
+        return allDepartments.reduce(function(profits, department){
+          return profits + department.income;
+        }, 0);
+      });
+    }
+  })
+```
 
 
 ## Usage
