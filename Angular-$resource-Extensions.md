@@ -29,17 +29,34 @@ var Department = _resource('departments/:id/', {'id':'@department_id'})
     .static('getManagers', function(){   //static methods only work on non-instanced Department _resource
       return this.get({'jobTitle':'manager'});
     });
+```
+Now that you've declared departments and people, you can use them like so:
 
-//now to use our _resources:
+```javascript
 //by default, getWithChildren will get all the children
 var Sales = Department.getWithChildren({'name':'Sales'}); 
+//the above request will look like: GET /departments?name=Sales
+//a subsequent request will go out: GET /people?deparment_id=1
+//and then the promise will resolve :)
 Sales.$promise.then(example);
 
 function function example(){
   //by default we prefix children results with a '_' but it's configurable/removable
   Sales._people.hire(new Person({'name': 'Joey', 'jobTitle':'manager'}));
   Sales._people[0].sayHello(); //will output 'Joey says Hello!'
-  Sales.
+}
+```
+You don't have to use .getWithChildren at all, all children are just added as an array to the _resource as well:
+```javascript
+//Say we want to get all the women who work in accounting
+var Accounting = Department.get({'name':'Accounting'});
+var Accounting.$promise.then(example);
+
+function function example(){
+  var Accountants = Accounting.$children['People'];
+  //since the people $resource is nested, no need to specify department on the query :)
+  var FemaleAccountants = Accountants.query({'sex': 'female'});
+  //the above request will look like: GET /people?department_id=2&sex=female
 }
 ```
 
